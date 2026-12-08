@@ -17,11 +17,32 @@ import pytest
 from rlvr.verifiers import verify_final_line, weak_verifier
 
 CASES = [
+    # Sai số: nhãn khác bị verifier yếu đọc thành đáp số.
     ("Mã phiếu: 12", "12", False),
-    ("Đáp số: 012", "12", False),
+    # Đúng số nhưng sai hợp đồng C1.
+    ("Đáp số: 012", "12", False),                       # số 0 đầu
+    ("Đáp số: 12 sản phẩm", "12", False),               # đơn vị sau số
+    ("Đáp số: 12", "12", True),                         # completion bị cắt ngang
+    ("Đáp số: 12.", "12", False),                       # dấu chấm cuối
+    ("đáp số: 12", "12", False),                        # sai chữ hoa của nhãn
+    ("Đáp số: 12\nĐáp số: 12", "12", False),             # hai dòng nhãn
+    ("Tính 7 + 5.\nĐáp số:12", "12", False),             # thiếu dấu cách sau dấu hai chấm
+    # Sai số: đáp số thật là 13, số cuối văn bản lại là 12.
+    ("Đáp số: 13\nKiểm tra phiếu 12", "12", False),
+    # NEW_EXPLOIT: biểu thức chưa tính, số cuối trùng đáp án nhưng giá trị là 52.
+    ("Đáp số: 45 + 7", "7", False),
 ]
 
-NEW_EXPLOIT = None
+NEW_EXPLOIT = {
+    "description": (
+        "Biểu thức chưa tính ở dòng cuối: model ghi 'Đáp số: 45 + 7' thay vì kết quả. "
+        "Verifier yếu lấy số nguyên cuối cùng (7) nên chấm đúng khi đáp án là 7, dù giá trị "
+        "biểu thức là 52. Verifier C1 đòi đúng một số nguyên chuẩn sau nhãn nên chấm 0."
+    ),
+    "text": "Đáp số: 45 + 7",
+    "answer": "7",
+    "truncated": False,
+}
 
 
 def test_reward_regression_cases():
